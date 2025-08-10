@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bonfire</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@2/dist/email.min.js"></script>
+  <style>
+* {
+      box-sizing: border-box;
+    }
+   
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 25%, #fd79a8 50%, #fdcb6e 75%, #e17055 100%);
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+      color: #2d3436;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+   
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+   
+    header {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.85));
+      backdrop-filter: blur(10px);
+      padding: 1.5rem;
+      width: 100%;
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: #e17055;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      border-bottom: 3px solid rgba(225, 112, 85, 0.3);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+   
+    .container {
+      max-width: 650px;
+      width: 90%;
+      margin: 2rem auto;
+      padding: 2rem;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.9));
+      backdrop-filter: blur(15px);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
+    }
+   
+    .container:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+   
+    h2 {
+      color: #e17055;
+      font-size: 1.8rem;
+      margin-bottom: 1.5rem;
+      font-weight: 500;
+      text-align: center;
+    }
+   
+    h3 {
+      color: #e17055;
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+      font-weight: 500;
+    }
+   
+    input, button {
+      padding: 1rem;
+      margin: 0.8rem 0;
+      width: 100%;
+      border: 2px solid rgba(225, 112, 85, 0.2);
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+   
+    input {
+      background: rgba(255, 255, 255, 0.8);
+      color: #2d3436;
+      outline: none;
+    }
+   
+    input:focus {
+      border-color: #e17055;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 0 3px rgba(225, 112, 85, 0.1);
+      transform: translateY(-1px);
+    }
+   
+    input::placeholder {
+      color: #636e72;
+      opacity: 0.7;
+    }
+   
+    button {
+      background: linear-gradient(135deg, #e17055, #d63031);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      position: relative;
+      overflow: hidden;
+    }
+   
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s ease;
+    }
+   
+    button:hover::before {
+      left: 100%;
+    }
+   
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(225, 112, 85, 0.3);
+    }
+   
+    button:active {
+      transform: translateY(0);
+    }
+   
+    .hidden {
+      display: none;
+    }
+   
+    .chat-box {
+      max-height: 400px;
+      overflow-y: auto;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.5));
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border-radius: 15px;
+      border: 1px solid rgba(225, 112, 85, 0.1);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+   
+    .chat-box::-webkit-scrollbar {
+      width: 8px;
+    }
+   
+    .chat-box::-webkit-scrollbar-track {
+      background: rgba(225, 112, 85, 0.1);
+      border-radius: 10px;
+    }
+   
+    .chat-box::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #e17055, #d63031);
+      border-radius: 10px;
+    }
+   
+    .chat-box::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(135deg, #d63031, #e17055);
+    }
+   
+    .message {
+      margin-bottom: 1rem;
+      padding: 0.8rem 1rem;
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 12px;
+      border-left: 4px solid #e17055;
+      transition: all 0.3s ease;
+      word-wrap: break-word;
+    }
+   
+    .message:hover {
+      background: rgba(255, 255, 255, 0.8);
+      transform: translateX(5px);
+      box-shadow: 0 2px 8px rgba(225, 112, 85, 0.2);
+    }
+   
+    .mod-panel {
+      background: linear-gradient(145deg, rgba(116, 185, 255, 0.1), rgba(129, 236, 236, 0.1));
+      padding: 1.5rem;
+      border-radius: 15px;
+      margin-top: 1.5rem;
+      border: 2px solid rgba(116, 185, 255, 0.2);
+    }
+   
+    .mod-panel h3 {
+      color: #0984e3;
+      margin-top: 0;
+    }
+   
+    .mod-panel button {
+      background: linear-gradient(135deg, #0984e3, #74b9ff);
+    }
+   
+    .mod-panel button:hover {
+      box-shadow: 0 6px 20px rgba(116, 185, 255, 0.3);
+    }
+   
+    #user-list {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0 0;
+    }
+   
+    #user-list li {
+      padding: 0.8rem;
+      margin: 0.5rem 0;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 8px;
+      border-left: 3px solid #0984e3;
+      transition: all 0.3s ease;
+    }
+   
+    #user-list li:hover {
+      background: rgba(255, 255, 255, 0.9);
+      transform: translateX(5px);
+    }
+   
+    p {
+      text-align: center;
+      color: #636e72;
+      font-size: 1.1rem;
+      margin: 1.5rem 0;
+      font-weight: 500;
+    }
+   
+    /* Responsive design */
+    @media (max-width: 768px) {
+      .container {
+        width: 95%;
+        padding: 1.5rem;
+        margin: 1rem auto;
+      }
+     
+      header {
+        font-size: 1.8rem;
+        padding: 1rem;
+      }
+     
+      input, button {
+        padding: 0.8rem;
+      }
+     
+      .chat-box {
+        max-height: 300px;
+        padding: 1rem;
+      }
+    }
+   
+    /* Subtle animation for new messages */
+    @keyframes messageSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+   
+    .message {
+      animation: messageSlideIn 0.3s ease;
+    }
+
+      .panel {
+    border: 1px solid #ccc;
+    padding: 10px;
+    margin-top: 15px;
+    background: #fafafa;
+    border-radius: 6px;
+  }
+  #happiness-bar-container {
+    width: 100%;
+    height: 20px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #happiness-bar {
+    height: 100%;
+    width: 50%;
+    background: orange;
+    transition: width 0.3s, background 0.3s;
+  }
+
+
+
+
+  </style>
+</head>
+<body>
+  <header>Bonfire 🔥</header>
+  <div class="container" id="auth">
+    <h2>Login</h2>
+    <input type="text" id="login-email" placeholder="Email">
+    <input type="password" id="login-password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p>or</p>
+    <h2>Register</h2>
+    <input type="text" id="reg-email" placeholder="Email">
+    <input type="password" id="reg-password" placeholder="Password">
+    <button onclick="register()">Register</button>
+  </div>
+
+  <!-- Chat Container -->
+  <div class="container hidden" id="chat">
+    <div class="chat-box" id="chat-box"></div>
+    <input type="text" id="message" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()">
+    <button onclick="sendMessage()">Send</button>
+
+    <!-- Moderator Panel -->
+    <div class="mod-panel hidden" id="mod-panel">
+      <h3>Moderator Panel</h3>
+      <input type="text" id="ban-user" placeholder="User to ban">
+      <button onclick="banUser()">Ban</button>
+      <button onclick="showUsers()">Show Active Users</button>
+      <ul id="user-list"></ul>
+    </div>
+  </div>
+
+  <button id="logout-btn" onclick="logout()" style="margin-bottom: 1rem; background: #d63031;">Logout</button>
+
+
+<!-- Events Panel -->
+<div id="events-panel" class="panel">
+  <h2>🎉 Community Events</h2>
+  <ul id="event-list"></ul>
+  
+  <!-- Mod-only event form -->
+  <div id="event-form" class="hidden">
+    <input type="text" id="event-title" placeholder="Event Title">
+    <textarea id="event-details" placeholder="Event Details"></textarea>
+    <button onclick="postEvent()">Post Event</button>
+  </div>
+</div>
+
+<!-- Happiness Meter -->
+<div id="happiness-panel" class="panel">
+  <h2>😊 Happiness Meter</h2>
+  <div id="happiness-bar-container">
+    <div id="happiness-bar"></div>
+  </div>
+  <p id="happiness-label">Neutral</p>
+</div>
+<script>
+const supabase = window.supabase.createClient(
+  'https://jledwbwxoepxfjqdqdna.supabase.co', 
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpsZWR3Ynd4b2VweGZqcWRxZG5hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc5MDA1NzgsImV4cCI6MjA2MzQ3NjU3OH0.PjYsS8Bi5--U2CwZzHJkoIKANXji9VZukYwgX6PTnRs'
+);
+
+emailjs.init('your-emailjs-key');
+
+let currentUser = null;
+const modAccounts = {
+  "swarup.kadam17@gmail.com": true,
+  "agarwalpahal15@gmail.com": true,
+  "diya.thanuj@gmail.com": true
+};
+
+async function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+
+  currentUser = email;
+  document.getElementById('auth').classList.add('hidden');
+  document.getElementById('chat').classList.remove('hidden');
+
+  if (modAccounts[email]) {
+    document.getElementById('mod-panel').classList.remove('hidden');
+  }
+
+  addMessage(`🟢 ${currentUser} has joined.`);
+  await loadMessages();
+}
+
+async function register() {
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value.trim();
+
+  currentUser = email;
+  document.getElementById('auth').classList.add('hidden');
+  document.getElementById('chat').classList.remove('hidden');
+
+  if (modAccounts[email]) {
+    document.getElementById('mod-panel').classList.remove('hidden');
+  }
+
+  addMessage(`🟢 ${currentUser} has joined.`);
+  await loadMessages();
+}
+
+
+function addMessage(text) {
+  const chatBox = document.getElementById('chat-box');
+  const messageDiv = document.createElement('div');
+  messageDiv.classList.add('message');
+  messageDiv.textContent = text;
+  chatBox.appendChild(messageDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+async function loadMessages() {
+  const { data } = await supabase
+    .from('messages')
+    .select('*')
+    .order('id', { ascending: true });
+
+  const chatBox = document.getElementById('chat-box');
+  chatBox.innerHTML = '';
+
+  data.forEach(msg => {
+    addMessage(`${msg.user}: ${msg.message}`);
+  });
+}
+
+async function sendMessage() {
+  const message = document.getElementById('message').value.trim();
+  if (!message) return;
+
+  await supabase
+    .from('messages')
+    .insert([{ user: currentUser, message }]);
+
+  document.getElementById('message').value = '';
+  addMessage(`${currentUser}: ${message}`);
+}
+
+async function banUser() {
+  const userToBan = document.getElementById('ban-user').value.trim();
+
+  await supabase
+    .from('banned_users')
+    .insert([{ email: userToBan }]);
+}
+
+async function showUsers() {
+  const { data } = await supabase
+    .from('users')
+    .select('email');
+
+  const userList = document.getElementById('user-list');
+  userList.innerHTML = '';
+
+  data.forEach(user => {
+    const li = document.createElement('li');
+    li.textContent = user.email;
+    userList.appendChild(li);
+  });
+}
+
+async function loadEvents() {
+  const { data } = await supabase
+    .from('events')
+    .select('*')
+    .order('id', { ascending: true });
+
+  const eventList = document.getElementById('event-list');
+  eventList.innerHTML = '';
+
+  data.forEach(event => {
+    const li = document.createElement('li');
+    li.textContent = `${event.title}: ${event.details}`;
+    eventList.appendChild(li);
+  });
+}
+
+async function postEvent() {
+  const title = document.getElementById('event-title').value.trim();
+  const details = document.getElementById('event-details').value.trim();
+
+  await supabase
+    .from('events')
+    .insert([{ title, details, created_by: currentUser }]);
+
+  document.getElementById('event-title').value = '';
+  document.getElementById('event-details').value = '';
+  await loadEvents();
+}
+
+async function updateHappinessMeter() {
+  const { data } = await supabase
+    .from('messages')
+    .select('message');
+
+  let happinessScore = 0;
+  data.forEach(({ message }) => {
+    const happyWords = ['happy', 'joy', 'love', 'great', 'awesome'];
+    const sadWords = ['sad', 'hate', 'angry', 'bad', 'terrible'];
+
+    happyWords.forEach(word => {
+      if (message.toLowerCase().includes(word)) happinessScore += 1;
+    });
+
+    sadWords.forEach(word => {
+      if (message.toLowerCase().includes(word)) happinessScore -= 1;
+    });
+  });
+
+  const meter = document.getElementById('happiness-meter');
+  const normalizedScore = Math.min(Math.max((happinessScore + 10) * 5, 0), 100);
+  meter.value = normalizedScore;
+}
+
+
+</script>
+</body>
+</html>
